@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0e7f6e" />
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" sizes="192x192" href="icons/icon-192.png">
+  <title>حسابات المطعم – PWA</title>
+  <meta name="description" content="تطبيق ويب بسيط لإدارة دخل ومشتريات المطعم مع حساب الربح الإجمالي. يعمل بدون اتصال (PWA)." />
+  <style>
+    /* تضمين خط افتراضي نظيف */
+    @font-face {
+      font-family: system-ui-ar;
+      src: local("Segoe UI"), local("Tahoma");
+    }
+  </style>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>حسابات المطعم</h1>
+    <div class="settings">
+      <label for="currencySymbol">رمز العملة:</label>
+      <input id="currencySymbol" type="text" maxlength="6" value="ر.س" title="اكتب رمز العملة (مثال: ر.س، د.إ، د.ك، $)">
+      <button id="saveCurrency" class="btn secondary">حفظ</button>
+      <button id="installBtn" class="btn" hidden>تثبيت التطبيق</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="cards">
+      <div class="card kpi">
+        <div class="kpi-title">إجمالي الدخل</div>
+        <div class="kpi-value" id="totalIncome">0</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-title">إجمالي المشتريات</div>
+        <div class="kpi-value" id="totalExpense">0</div>
+      </div>
+      <div class="card kpi profit">
+        <div class="kpi-title">الربح الإجمالي</div>
+        <div class="kpi-value" id="totalProfit">0</div>
+      </div>
+    </section>
+
+    <section class="filters card">
+      <h2>تصفية حسب التاريخ</h2>
+      <div class="filter-grid">
+        <div>
+          <label for="fromDate">من</label>
+          <input type="date" id="fromDate">
+        </div>
+        <div>
+          <label for="toDate">إلى</label>
+          <input type="date" id="toDate">
+        </div>
+        <div class="actions">
+          <button id="applyFilters" class="btn">تطبيق</button>
+          <button id="clearFilters" class="btn secondary">مسح</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="forms">
+      <div class="card">
+        <h2>إضافة دخل</h2>
+        <form id="incomeForm" class="form-grid">
+          <input type="hidden" name="type" value="income">
+          <div>
+            <label>المبلغ</label>
+            <input name="amount" type="number" step="0.01" min="0" required placeholder="0.00">
+          </div>
+          <div>
+            <label>التاريخ</label>
+            <input name="date" type="date" required>
+          </div>
+          <div>
+            <label>الوصف / الملاحظة</label>
+            <input name="note" type="text" maxlength="100" placeholder="مثال: مبيعات اليوم">
+          </div>
+          <div>
+            <label>الفئة (اختياري)</label>
+            <input name="category" type="text" maxlength="40" placeholder="مثال: مبيعات، توصيل">
+          </div>
+          <div class="actions">
+            <button class="btn" type="submit">إضافة</button>
+            <button class="btn secondary" type="reset">تفريغ</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>إضافة مشتريات</h2>
+        <form id="expenseForm" class="form-grid">
+          <input type="hidden" name="type" value="expense">
+          <div>
+            <label>المبلغ</label>
+            <input name="amount" type="number" step="0.01" min="0" required placeholder="0.00">
+          </div>
+          <div>
+            <label>التاريخ</label>
+            <input name="date" type="date" required>
+          </div>
+          <div>
+            <label>الوصف / الملاحظة</label>
+            <input name="note" type="text" maxlength="100" placeholder="مثال: خضار، لحم">
+          </div>
+          <div>
+            <label>الفئة (اختياري)</label>
+            <input name="category" type="text" maxlength="40" placeholder="مثال: مواد أولية، فواتير">
+          </div>
+          <div class="actions">
+            <button class="btn" type="submit">إضافة</button>
+            <button class="btn secondary" type="reset">تفريغ</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="list-header">
+        <h2>السجل</h2>
+        <div class="list-actions">
+          <button id="exportJson" class="btn secondary">تصدير JSON</button>
+          <label class="import-label btn secondary">
+            استيراد JSON
+            <input id="importJson" type="file" accept="application/json" hidden>
+          </label>
+          <button id="wipeAll" class="btn danger">حذف الكل</button>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table id="entriesTable">
+          <thead>
+            <tr>
+              <th>النوع</th>
+              <th>المبلغ</th>
+              <th>التاريخ</th>
+              <th>الفئة</th>
+              <th>الوصف</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="entriesBody">
+            <!-- rows injected by app.js -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  
+    <section class="card">
+      <div class="list-header">
+        <h2>الفواتير</h2>
+        <div class="list-actions">
+          <button id="newInvoice" class="btn">فاتورة جديدة</button>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table id="invoicesTable">
+          <thead>
+            <tr>
+              <th># الفاتورة</th>
+              <th>التاريخ</th>
+              <th>العميل</th>
+              <th>الإجمالي</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="invoicesBody">
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <dialog id="invoiceDialog">
+      <form method="dialog" id="invoiceForm" class="form-grid" style="min-width: min(900px, 95vw);">
+        <h3 style="grid-column: 1 / -1; margin: 0 0 8px;">إنشاء فاتورة</h3>
+        <div>
+          <label>اسم المطعم</label>
+          <input name="bizName" type="text" placeholder="مطعم ..." required>
+        </div>
+        <div>
+          <label>العنوان / معلومات إضافية</label>
+          <input name="bizInfo" type="text" placeholder="العنوان، هاتف...">
+        </div>
+        <div>
+          <label>اسم العميل</label>
+          <input name="customer" type="text" placeholder="اختياري">
+        </div>
+        <div>
+          <label>تاريخ الفاتورة</label>
+          <input name="date" type="date" required>
+        </div>
+        <div>
+          <label>رقم الفاتورة</label>
+          <input name="number" type="text" required>
+        </div>
+        <div>
+          <label>نسبة الضريبة %</label>
+          <input name="tax" type="number" step="0.01" min="0" value="0">
+        </div>
+        <div>
+          <label>خصم (بالعملة)</label>
+          <input name="discount" type="number" step="0.01" min="0" value="0">
+        </div>
+
+        <div style="grid-column: 1 / -1;">
+          <div class="table-wrapper">
+            <table id="itemsTable">
+              <thead>
+                <tr>
+                  <th>الصنف</th>
+                  <th>الكمية</th>
+                  <th>سعر الوحدة</th>
+                  <th>المجموع</th>
+                  <th>إزالة</th>
+                </tr>
+              </thead>
+              <tbody id="itemsBody"></tbody>
+            </table>
+          </div>
+          <button id="addItem" class="btn secondary" type="button" style="margin-top: 8px;">إضافة صنف</button>
+        </div>
+
+        <div style="grid-column: 1 / -1; display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" id="cancelInvoice" class="btn secondary">إلغاء</button>
+          <button type="submit" id="saveInvoice" class="btn">حفظ وطباعة</button>
+        </div>
+      </form>
+    </dialog>
+
+  </main>
+
+  <footer class="app-footer">
+    <small>يعمل دون اتصال | يمكنك تثبيته كتطبيق على جهازك</small>
+  </footer>
+
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // تسجيل Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch(console.error);
+      });
+    }
+  </script>
+</body>
+</html>
